@@ -1,5 +1,5 @@
-#---
-#collections:
+---
+collections:
 #- name: netapp.ontap
 #  version: '22.3'
 #- name: community.general
