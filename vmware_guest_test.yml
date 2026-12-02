@@ -1,0 +1,19 @@
+---
+- name: Check VMware VM Power State
+  hosts: all
+  gather_facts: false
+  vars:
+    vm_name: "server1"
+
+  tasks:
+    - name: Get VM info and power state
+      community.vmware.vmware_guest:
+        validate_certs: false
+        name: "{{ vm_name }}"
+        state: present
+      register: vm_info
+      delegate_to: localhost
+
+    - name: Display VM Power Status
+      ansible.builtin.debug:
+        msg: "The VM '{{ vm_name }}' is currently {{ vm_info.instance.hw_power_status }})"
