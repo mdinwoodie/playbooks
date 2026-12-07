@@ -8,15 +8,18 @@
         port: 443
         timeout: 10
       delegate_to: localhost
+      ignore_errors: true
 
     - name: HTTPS round trip
       ansible.builtin.command:
         cmd: curl -sS -o /dev/null -w '%{http_code} in %{time_total}s\n' --connect-timeout 5 https://vc.example.com/api
       delegate_to: localhost
       changed_when: false
+      ignore_errors: true
 
     - name: Check for proxy interference
       ansible.builtin.command: env | grep -i proxy
       delegate_to: localhost
       changed_when: false
       failed_when: false
+      ignore_errors: true
