@@ -11,7 +11,7 @@
       ignore_errors: true
 
     - name: HTTPS round trip
-      ansible.builtin.command:
+      ansible.builtin.shell:
         cmd: curl -sS -o /dev/null -w '%{http_code} in %{time_total}s\n' --connect-timeout 5 https://vc.example.com/api
       delegate_to: localhost
       changed_when: false
