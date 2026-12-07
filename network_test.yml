@@ -19,6 +19,17 @@
 
     - name: Check for proxy interference
       ansible.builtin.shell: env | grep -i proxy
+      register: proxy_check
       delegate_to: localhost
       changed_when: false
       failed_when: false
+
+    - name: Report — no proxies set
+      ansible.builtin.debug:
+        msg: "No proxy environment variables in play (healthy)"
+      when: proxy_check.rc == 1
+
+    - name: Report — proxies found
+      ansible.builtin.debug:
+        msg: "{{ proxy_check.stdout_lines }}"
+      when: proxy_check.rc == 0
