@@ -18,8 +18,7 @@
       ignore_errors: true
 
     - name: Check for proxy interference
-      ansible.builtin.command: env | grep -i proxy
+      ansible.builtin.shell: env | grep -i proxy
       delegate_to: localhost
       changed_when: false
       failed_when: false
-      ignore_errors: true
