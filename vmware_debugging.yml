@@ -1,0 +1,73 @@
+---
+- name: DNS diagnostics for the affected vCenter
+  hosts: localhost
+  gather_facts: false
+  vars:
+    target_vcenter: mna-emea-lab-vcsa.gsslab.brq2.redhat.com/
+
+  tasks:
+    - name: Sanity check — credential value vs target under test
+      ansible.builtin.debug:
+        msg: "VMWARE_HOST (from credential)={{ lookup('env', 'VMWARE_HOST') | to_json }} | target under test={{ target_vcenter }}"
+
+    - name: Read container resolv.conf
+      ansible.builtin.command: cat /etc/resolv.conf
+      register: resolv_conf
+      changed_when: false
+
+    - name: Show container resolv.conf
+      ansible.builtin.debug:
+        var: resolv_conf.stdout_lines
+
+    - name: Read container hosts file
+      ansible.builtin.command: cat /etc/hosts
+      register: hosts_file
+      changed_when: false
+
+    - name: Show container hosts file
+      ansible.builtin.debug:
+        var: hosts_file.stdout_lines
+
+    - name: Timed DNS resolution test, 5 attempts
+      ansible.builtin.command: getent hosts {{ target_vcenter }}
+      register: dns_probe
+      loop: [1, 2, 3, 4, 5]
+      changed_when: false
+      failed_when: false
+
+    - name: Show DNS result and timing per attempt
+      ansible.builtin.debug:
+        msg: "attempt {{ item.item }}: rc={{ item.rc }}, took {{ item.delta }}, resolved: {{ item.stdout_lines | default([]) | join(' ') }}"
+      loop: "{{ dns_probe.results }}"
+      loop_control:
+        label: "attempt {{ item.item }}"
+
+    - name: TCP reachability to the affected vCenter
+      ansible.builtin.wait_for:
+        host: "{{ target_vcenter }}"
+        port: 443
+        timeout: 10
+      register: tcp_probe
+      ignore_errors: true
+
+    - name: Show TCP result (success)
+      ansible.builtin.debug:
+        msg: "TCP 443 to {{ target_vcenter }}: connected in {{ tcp_probe.elapsed }}s"
+      when: tcp_probe.msg is not defined
+
+    - name: Show TCP result (failure)
+      ansible.builtin.debug:
+        msg: "TCP 443 to {{ target_vcenter }}: FAILED after {{ tcp_probe.elapsed }}s — {{ tcp_probe.msg }}"
+      when: tcp_probe.msg is defined
+
+    - name: HTTPS round trip (curl caps DNS at 5s)
+      ansible.builtin.shell: >
+        curl -sS -o /dev/null -w '%{http_code} in %{time_total}s\n'
+        --connect-timeout 5 https://{{ target_vcenter }}/api
+      register: http_probe
+      changed_when: false
+      failed_when: false
+
+    - name: Show HTTPS result
+      ansible.builtin.debug:
+        msg: "rc={{ http_probe.rc }} | stdout: {{ http_probe.stdout_lines | default([]) | join(' ') }} | stderr: {{ http_probe.stderr_lines | default([]) | join(' ') }}"
