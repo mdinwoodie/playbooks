@@ -33,3 +33,21 @@
       ansible.builtin.debug:
         msg: "{{ proxy_check.stdout_lines }}"
       when: proxy_check.rc == 0
+
+    - name: Container resolver config
+      ansible.builtin.command: cat /etc/resolv.conf
+      delegate_to: localhost
+      changed_when: false
+    
+    - name: Container hosts file
+      ansible.builtin.command: cat /etc/hosts
+      delegate_to: localhost
+      changed_when: false
+    
+    - name: Timed resolution test, 5 attempts
+      ansible.builtin.shell: getent hosts vcenter1.example.com
+      delegate_to: localhost
+      loop: [1, 2, 3, 4, 5]
+      register: dns_probe
+      changed_when: false
+      failed_when: false
