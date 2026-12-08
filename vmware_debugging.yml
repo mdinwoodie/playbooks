@@ -3,7 +3,7 @@
   hosts: localhost
   gather_facts: false
   vars:
-    target_vcenter: mna-emea-lab-vcsa.gsslab.brq2.redhat.com/
+    target_vcenter: mna-emea-lab-vcsa.gsslab.brq2.redhat.com
 
   tasks:
     - name: Sanity check — credential value vs target under test
